@@ -1,240 +1,155 @@
-# Media Stack — Jellyfin + *arr auto-hospedado
+# Media Stack — Servidor Multimedia Auto-Hospedado
 
-Stack completo en Docker para correr tu propio servidor de medios en casa: películas, series, música, subtítulos, descargas y una UI estilo Netflix para pedir contenido, todo detrás de un único reverse proxy con routing por path.
+Stack integral contenerizado en Docker Compose para desplegar un ecosistema multimedia privado y automatizado: películas, series, música, subtítulos, descargas BitTorrent, interfaz de solicitudes para usuarios y streaming con soporte HTTPS y subdominios personalizados.
 
-## ¿Qué incluye?
+---
 
-- **Caddy** — reverse proxy con routing automático por path (un dominio, muchas apps)
-- **Jellyfin** — servidor de medios (películas, series, música)
-- **Sonarr** / **Radarr** — automatización de bibliotecas (TV, películas)
-- **Jackett** — gestor de indexers (expuesto en `:9117`, sin subpath)
-- **FlareSolverr** — proxy que resuelve challenges de Cloudflare para indexers (`:8191`)
-- **Bazarr** — subtítulos automáticos
-- **qBittorrent** — cliente torrent
-- **Jellyseerr** — UI de pedidos (un Netflix para tus usuarios)
-- **Wizarr** — invitaciones de usuarios
+## 🚀 ¿Qué incluye el Stack?
 
-Mirá [`architecture.excalidraw`](architecture.excalidraw) para el diagrama completo de topología (abrilo en <https://excalidraw.com>).
+- **Caddy (v2.10)**: Reverse proxy de alto rendimiento con TLS/HTTPS automático y ruteo por subdominios y subpaths.
+- **Jellyfin**: Servidor de streaming y reproducción multimedia (personalizado con el tema *Abyss Spotlight*).
+- **Jellyseerr**: Portal interactivo para descubrimiento de contenidos y solicitudes de usuarios.
+- **Wizarr**: Sistema de invitaciones y onboarding automatizado para nuevos usuarios.
+- **Sonarr**: Automatización y organización de series de TV.
+- **Radarr**: Automatización y organización de películas.
+- **Bazarr**: Descarga y sincronización automática de subtítulos.
+- **qBittorrent**: Cliente BitTorrent para gestión de descargas.
+- **Jackett**: Integración de trackers y feeds Torznab.
+- **FlareSolverr**: Proxy headless para resolución automática de desafíos Cloudflare anti-bot.
 
-## Diagrama del stack
+---
 
-Vista rápida de cómo se conectan las piezas. El pelado apunta al server con dos devices (celu y PC), Caddy rutea por subpath a Jellyfin/Sonarr/Radarr/Bazarr, Sonarr/Radarr/Jackett mandan torrents a qBittorrent que escribe en `/data/torrents/`, y Jellyfin escanea la biblioteca final en `/data/media/`.
+## 📐 Arquitectura y Documentación Detallada
+
+Para comprender la topología completa, el flujo de red interna, la política de almacenamiento y guías operativas, consulta la documentación en el directorio [`docs/`](docs/):
+
+- 📘 **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**: Arquitectura detallada, diagrama de red Docker, tabla de puertos y ciclo de vida de peticiones.
+- 📁 **[docs/DATA_LAYOUT.md](docs/DATA_LAYOUT.md)**: Estructura de almacenamiento bajo el estándar **TRaSH Guides** y hardlinks atómicos.
+- 🔍 **[docs/INDEXERS.md](docs/INDEXERS.md)**: Configuración paso a paso de Jackett, FlareSolverr y feeds Torznab en Sonarr/Radarr.
+- 📊 [`architecture.excalidraw`](architecture.excalidraw): Diagrama editable de topología (abrir en [excalidraw.com](https://excalidraw.com)).
 
 ![Diagrama del stack](docs/media-stack-diagram.jpg)
 
-La estructura interna de carpetas sigue la convención de [TRaSH Guides](https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/) para que los *arr puedan usar hardlinks y moves atómicos. Ver [docs/DATA_LAYOUT.md](docs/DATA_LAYOUT.md) para el detalle.
+---
 
-## Requisitos
+## 📋 Requisitos Previos
 
-- Servidor Linux (o VM) con **Docker 24+** y **Docker Compose v2**
-- ~20 GB libres en disco para configs y descargas (más si vas a tener una biblioteca grande)
-- Puertos **80**, **443**, **8080**, **9117** y **8191** abiertos
-- Un dominio público (recomendado para HTTPS) o entradas de DNS local — el stack funciona con `http://localhost` también, pero el HTTPS automático necesita un dominio real
+- Servidor Linux / VM / Host con **Docker 24+** y **Docker Compose v2**.
+- Espacio en disco suficiente para descargas y biblioteca (mínimo ~20 GB libres recomendados para inicio).
+- Puertos abiertos en firewall/router: **80**, **443**, **8080**, **9117** y **8191**.
+- Dominio público (ej. `mreichel.com.ar`) para emisión automática de certificados HTTPS con Let's Encrypt o acceso local por IP.
 
-## Inicio rápido
+---
 
-1. Cloná el repo:
+## ⚡ Inicio Rápido
 
+1. **Clonar el repositorio:**
    ```bash
-   git clone https://github.com/Pelado-Nerdworks/media-stack.git
+   git clone https://github.com/manureichel/media-stack.git
    cd media-stack
    ```
 
-2. Copiá el archivo de ejemplo de variables de entorno:
-
+2. **Crear archivo de variables de entorno:**
    ```bash
    cp .env.example .env
    ```
+   *Por defecto, `CONFIG_DIR=./config` y `DATA_DIR=./data`. Edita `.env` si deseas almacenar configuraciones o datos en rutas personalizadas (ej. `/srv/media-stack`).*
 
-   Por defecto, las configs se guardan en `./config/` y las descargas/bibliotecas en `./data/`. Editá `.env` si querés apuntarlas a otro lado (ver [Configuración](#configuración) más abajo).
-
-3. Inicializá la estructura de `data/` (necesario una sola vez; `data/` está en `.gitignore` así que la tenés que crear vos):
-
+3. **Inicializar la estructura de carpetas de datos (TRaSH Guides):**
    ```bash
    bash scripts/init-data-dirs.sh
    ```
+   *Crea las ramas `data/torrents/` (staging) y `data/media/` (librería final) para películas, series y música.*
 
-   Esto crea `data/torrents/{movies,series,music}` (staging) y `data/media/{movies,series,music}` (biblioteca final) siguiendo la convención de TRaSH Guides. Es idempotente. Ver [docs/DATA_LAYOUT.md](docs/DATA_LAYOUT.md) para el detalle.
-
-4. Levantá el stack:
-
+4. **Levantar el stack de contenedores:**
    ```bash
    docker compose up -d
    ```
 
-5. Esperá un minuto a que cada app genere su config inicial y corré el setup de subpaths:
-
+5. **Configurar los subpaths automáticamente:**
    ```bash
    bash scripts/configure-base-urls.sh
    ```
+   *Inyecta de forma idempotente las directivas de URL Base en Sonarr, Radarr, Bazarr y Jellyfin para permitir navegación bajo subpath.*
 
-   Esto configura la URL base interna de cada app para que responda bajo `/jellyfin`, `/sonarr`, etc. Es idempotente — se puede volver a correr sin problema.
-
-6. Reiniciá las apps para que tomen las nuevas URLs:
-
+6. **Reiniciar las aplicaciones para aplicar las rutas:**
    ```bash
    docker compose restart
    ```
 
-7. Abrí las URLs en tu navegador:
+---
 
-   | App | URL |
-   | --- | --- |
-   | Jellyfin | `http://tu-servidor/jellyfin` |
-   | Sonarr | `http://tu-servidor/sonarr` |
-   | Radarr | `http://tu-servidor/radarr` |
-   | Bazarr | `http://tu-servidor/bazarr` |
-   | Jellyseerr | `http://tu-servidor/jellyseerr` |
-   | Wizarr | `http://tu-servidor/wizarr` |
-   | **qBittorrent** | **`http://tu-servidor:8080`** |
-   | **Jackett** | **`http://tu-servidor:9117`** |
-   | **FlareSolverr** | **`http://tu-servidor:8191`** |
+## 🌐 URLs de Acceso
 
-   La primera vez, cada app te pide crear una cuenta. Mirá [Configuración inicial](#configuración-inicial) más abajo.
+### Acceso por Subdominios (HTTPS)
+- **Jellyfin (Streaming)**: `https://play.mreichel.com.ar`
+- **Jellyseerr (Peticiones)**: `https://request.mreichel.com.ar`
+- **Wizarr (Invitaciones)**: `https://invite.mreichel.com.ar`
 
-> **Por qué Jackett, qBittorrent y FlareSolverr no usan subpath**: emiten URLs internas que no son compatibles con que un proxy strippee el prefijo (Jackett y FlareSolverr porque no tienen setting oficial de base URL, qBittorrent porque sus URLs son relativas en el HTML). Es la práctica estándar exponerlos en puertos dedicados. Ver [docs/DATA_LAYOUT.md](docs/DATA_LAYOUT.md) para más detalle.
+### Acceso Local / Subpaths (`:80`)
+| Aplicación | URL Local | Puerto Interno |
+| :--- | :--- | :--- |
+| **Jellyfin** | `http://<IP-HOST>/jellyfin` | `8096` |
+| **Sonarr** | `http://<IP-HOST>/sonarr` | `8989` |
+| **Radarr** | `http://<IP-HOST>/radarr` | `7878` |
+| **Bazarr** | `http://<IP-HOST>/bazarr` | `6767` |
+| **Jellyseerr** | `http://<IP-HOST>/jellyseerr` | `5055` |
+| **Wizarr** | `http://<IP-HOST>/wizarr` | `5690` |
+| **qBittorrent** *(Puerto directo)* | `http://<IP-HOST>:8080` | `8080` |
+| **Jackett** *(Puerto directo)* | `http://<IP-HOST>:9117` | `9117` |
+| **FlareSolverr** *(Puerto directo)* | `http://<IP-HOST>:8191` | `8191` |
 
-## Configuración
+---
 
-### Rutas de almacenamiento
-
-Por defecto, el stack guarda configs en `./config/` y medios/descargas en `./data/`, relativas al `docker-compose.yml`. Para moverlas a otro lado (por ejemplo `/srv/media-stack/`), editá `.env`:
-
-```env
-CONFIG_DIR=/srv/media-stack/config
-DATA_DIR=/srv/media-stack/data
-```
-
-Después mové el contenido existente:
+## 🛠️ Comandos Operativos
 
 ```bash
-rsync -av ./config/ /srv/media-stack/config/
-rsync -av ./data/ /srv/media-stack/data/
-docker compose down
-docker compose up -d
-```
-
-`./config/` y `./data/` están en `.gitignore`, así no se filtran datos personales al repo.
-
-### Zona horaria
-
-Todas las apps están configuradas con `America/Argentina/Mendoza`. Para cambiarla, editá las entradas `TZ=` de cada servicio en `docker-compose.yml`.
-
-### Usuario / permisos
-
-Las apps corren con `PUID=1000` / `PGID=1000` (típico del primer usuario en Ubuntu/Debian). Para que coincidan con tu usuario, corré `id -u` y `id -g`, y actualizá esos valores en `docker-compose.yml`.
-
-### HTTPS
-
-Caddy está listo para HTTPS automático vía Let's Encrypt. Para activarlo, apuntá un dominio real a tu servidor (registro A en DNS) y editá el `caddy/Caddyfile` para agregar el `email` y el dominio. Mirá la [doc de Caddy](https://caddyserver.com/docs/automatic-https).
-
-## Configuración inicial
-
-Una vez que el stack está arriba y accesible:
-
-1. **Jackett** (en `:9117`) — `Add Indexer` y agregá tus trackers favoritos. Copiate el Torznab feed URL de cada indexer (botón "Copy Feed" en la lista de indexers).
-2. **Sonarr / Radarr** — `Settings → Indexers → Add → Torznab` (no "Prowlarr"). Pegá el Torznab feed URL de Jackett y la API key (`Settings → Dashboard` en Jackett, arriba a la derecha).
-3. **FlareSolverr** — andá a `:8191` y verificá que responde JSON con `{"msg":"..."}` (no requiere config). Después en cada app (Sonarr/Radarr) andá a `Settings → Indexers → [tu indexer] → Tags` y activá el tag `flaresolverr` (o el que use la app), y en `Settings → Indexer Proxies → Add → FlareSolverr` poné `http://flaresolverr:8191/`. Esto permite que los indexers con CloudflareChallenge funcionen.
-
-> 📘 Para el setup detallado de indexers (cómo agregar trackers en Jackett, configurar FlareSolverr por indexer, conectar los feeds Torznab en Sonarr/Radarr, categorías y troubleshooting), ver [`docs/INDEXERS.md`](docs/INDEXERS.md).
-4. **Sonarr / Radarr** — `Settings → Media Management → Root Folders` y agregá:
-   - Sonarr: `/data/series`
-   - Radarr: `/data/movies`
-5. **Sonarr / Radarr** — `Settings → Download Clients → Add → qBittorrent`. Hostname: `qbittorrent` (resolución por la red Docker interna), puerto `8080`. Los *arr no necesitan tocar el puerto publicado en el host, solo el nombre del service.
-6. **qBittorrent** (en `:8080`) — iniciá sesión con la contraseña temporal que imprime el container en los logs:
-   ```bash
-   docker logs qbittorrent | grep -i 'temporary password'
-   ```
-   Cambiala apenas entres. Después andá a `Tools → Options → Downloads` y poné `Default Save Path = /data/torrents` (sin subcarpeta — los *arr la arman solitos al asignar la descarga).
-7. **Jellyfin** — agregá bibliotecas apuntando a `/data/media/movies`, `/data/media/series`, `/data/media/music`.
-8. **Bazarr** — `Settings → Sonarr/Radarr → Connect` (pegá la API key de cada app).
-9. **Jellyseerr** — conectalo a Jellyfin (API key en `Dashboard → API Keys`) y a Sonarr/Radarr.
-10. **Wizarr** — generá links de invitación desde la UI web para sumar amigos o familia.
-
-## Operaciones diarias
-
-```bash
-# Ver qué está corriendo
+# Consultar el estado de los contenedores
 docker compose ps
 
-# Ver logs en vivo de una app
+# Ver logs en vivo de un contenedor
 docker compose logs -f jellyfin
 
-# Actualizar una imagen
-docker compose pull sonarr
-docker compose up -d sonarr
+# Actualizar todas las imágenes
+docker compose pull && docker compose up -d
 
-# Actualizar todo
-docker compose pull
-docker compose up -d
-
-# Frenar el stack (conserva configs y datos)
+# Detener los servicios (conservando datos y configs)
 docker compose down
 
-# Frenar y borrar TODO — configs incluidas (¡destructivo!)
+# Detener y eliminar volúmenes anónimos (¡CUIDADO!)
 docker compose down -v
 ```
 
-## Troubleshooting
+---
 
-- **La app muestra página en blanco o 404 después de `docker compose up`.** Probablemente no se aplicó la config de subpath. Corré `bash scripts/configure-base-urls.sh` y después `docker compose restart`.
-- **qBittorrent / Jackett piden contraseña y no la aceptás.** Son contraseñas temporales que imprimen los containers en el primer arranque. Sacalas con `docker logs qbittorrent` o `docker logs jackett`.
-- **Caddy devuelve 502 / no llega a las apps.** Verificá que Caddy esté arriba (`docker compose ps caddy`) y que los demás containers estén en la red `proxy` (lo están por default).
-- **Caddy se queja de "Caddyfile is a directory" o todos los subpaths devuelven 404.** El bind mount no encontró el archivo en el host y Docker creó un directorio vacío adentro del contenedor. Asegurate de haber clonado el repo con `caddy/Caddyfile` presente (no debe estar ignorado por `.gitignore`). Si no existe, copialo manualmente a `./caddy/Caddyfile` y reintenta `docker compose up -d --force-recreate caddy`.
-- **Errores de "Permission denied" escribiendo a `/data/torrents` o `/data/media`.** Los valores `PUID`/`PGID` en `docker-compose.yml` no coinciden con tu usuario del host. Actualizalos y reiniciá.
-- **"Address already in use" en los puertos 80/443/8080/9117/8191.** Hay otro servicio ocupando esos puertos. Frenalo o cambialos en `docker-compose.yml`.
-- **Los *arr no encuentran las descargas / Jellyfin no muestra archivos nuevos.** Mirá [docs/DATA_LAYOUT.md](docs/DATA_LAYOUT.md): cada *arr necesita el Root Folder correcto y qBittorrent tiene que tener como Default Save Path `/data/torrents`.
-- **Un indexer con CloudflareChallenge falla constantemente.** FlareSolverr no quedó configurado como proxy en Sonarr/Radarr. Revisá el paso 3 de [Configuración inicial](#configuración-inicial).
-
-## Estructura del repo
+## 📂 Estructura del Repositorio
 
 ```
 media-stack/
-├── config/                 # Settings de cada app (ignorado por git)
-│   ├── jellyfin/
-│   ├── sonarr/
-│   ├── radarr/
-│   ├── jackett/
-│   ├── bazarr/
-│   ├── qbittorrent/
-│   ├── jellyseerr/
-│   ├── wizarr/
-│   └── flaresolverr/
-├── caddy/                  # Caddyfile estático, commiteado (es infra-as-code)
+├── caddy/                  # Configuración de proxy inverso Caddy
 │   └── Caddyfile
-├── data/                   # Medios + descargas (ignorado por git)
-│   ├── torrents/           # staging (escribe qBittorrent)
-│   │   ├── movies/
-│   │   ├── series/
-│   │   └── music/
-│   └── media/              # biblioteca final (lee Jellyfin/Bazarr)
-│       ├── movies/
-│       ├── series/
-│       └── music/
-├── scripts/
-│   ├── init-data-dirs.sh         # crea la estructura de data/ (idempotente)
-│   └── configure-base-urls.sh    # setea los subpaths en cada app post-boot
-├── docs/
-│   ├── DATA_LAYOUT.md            # explica por qué la estructura sigue TRaSH Guides
-│   └── INDEXERS.md               # setup detallado de Jackett, FlareSolverr e indexers
-├── architecture.excalidraw       # diagrama top-down del stack
-├── docker-compose.yml
-├── .env.example
-├── .gitignore
+├── config/                 # Configuraciones y DBs de cada app (.gitignored)
+├── data/                   # Medios y descargas (.gitignored)
+│   ├── torrents/           # Staging temporal
+│   └── media/              # Biblioteca final organizada
+├── docs/                   # Documentación técnica
+│   ├── ARCHITECTURE.md     # Topología, puertos y ciclo de vida
+│   ├── DATA_LAYOUT.md      # Guía de almacenamiento y hardlinks
+│   └── INDEXERS.md         # Guía de Jackett y FlareSolverr
+├── scripts/                # Scripts de automatización
+│   ├── configure-base-urls.sh  # Inyección de Base URLs
+│   └── init-data-dirs.sh       # Creación de árbol de datos
+├── architecture.excalidraw # Diagrama de arquitectura
+├── docker-compose.yml      # Declaración de servicios Docker
+├── .env.example            # Plantilla de variables de entorno
+├── .gitignore              # Reglas de exclusión de Git
 └── README.md
 ```
 
-## Contribuciones
+---
 
-Pull requests bienvenidos. Mantené los cambios enfocados y actualizá este README cuando agregues o cambies servicios.
+## 🤝 Créditos y Agradecimientos
 
-## Agradecimientos
-
-- [TRaSH Guides](https://trash-guides.info/) — por la convención de folder structure que seguimos
-- [LinuxServer.io](https://docs.linuxserver.io/) — por mantener la mayoría de las imágenes Docker
-- El proyecto [Servarr](https://wiki.servarr.com/) (Sonarr, Radarr, Bazarr)
-- [Jackett](https://github.com/Jackett/Jackett) — por la implementación de indexers
-- [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) — por resolver challenges de Cloudflare
-- [Jellyfin](https://jellyfin.org) — por el servidor de medios
-- [Jellyseerr](https://github.com/Fallenbagel/jellyseerr) — por la UI de pedidos
-- [Wizarr](https://github.com/Wizarrrr/wizarr) — por el sistema de invitaciones
+- [TRaSH Guides](https://trash-guides.info/) por las especificaciones de estructura de datos y hardlinks.
+- [LinuxServer.io](https://docs.linuxserver.io/) por el mantenimiento de las imágenes Docker base.
+- Los desarrolladores y mantenedores de [Jellyfin](https://jellyfin.org), [Servarr](https://wiki.servarr.com/), [Jackett](https://github.com/Jackett/Jackett), [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr), [Jellyseerr](https://github.com/Fallenbagel/jellyseerr), [Wizarr](https://github.com/Wizarrrr/wizarr) y [Pelado-Nerdworks](https://github.com/Pelado-Nerdworks).

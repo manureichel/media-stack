@@ -158,6 +158,7 @@ services:
       - ${CONFIG_DIR:-./config}/jellyfin:/config
       # Jellyfin solo escanea la biblioteca final.
       - ${DATA_DIR:-./data}/media:/data/media
+      - ${CONFIG_DIR:-./config}/jellyfin/custom-cont-init.d:/custom-cont-init.d
     networks:
       - proxy
 

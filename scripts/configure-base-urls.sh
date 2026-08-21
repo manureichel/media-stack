@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Configura las "Base URL" / "UrlBase" de cada app para que matcheen
-# los subpaths de Traefik (/jellyfin, /sonarr, /radarr, etc.).
+# los subpaths del reverse proxy (/jellyfin, /sonarr, /radarr, etc.).
 #
 # Después de esto, cada app responde SOLO en su subpath:
 #   http://<IP>/jellyfin   → Jellyfin (con BaseUrl=/jellyfin)
@@ -21,6 +21,7 @@
 #   - Los containers ya booteados al menos una vez (para que exista config.xml)
 
 set -euo pipefail
+export MSYS_NO_PATHCONV=1
 
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'

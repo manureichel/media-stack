@@ -2,7 +2,7 @@ name: media-stack
 
 # Stack de medios auto-hospedado con acceso externo via subpaths.
 # Reverse proxy: Caddy con Caddyfile estático (./caddy/Caddyfile).
-# Acceso: http://<IP-O-DOMINIO>/{jellyfin,sonarr,radarr,bazarr,jellyseerr,wizarr,qbittorrent}
+# Acceso: http://<IP-O-DOMINIO>/{jellyfin,sonarr,radarr,bazarr,jellyseerr,wizarr,cadvisor,qbittorrent}
 #
 # Cada app necesita tener su "Base URL" / "UrlBase" seteada para que el subpath funcione.
 # Después del primer boot corré `scripts/configure-base-urls.sh` para configurarlas
@@ -32,6 +32,7 @@ services:
       # Caddyfile vive en el repo (./caddy/) — no se ignora por .gitignore,
       # así un clon fresco tiene el archivo disponible para el bind mount.
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/public:/srv/public:ro
       - caddy_data:/data
       - caddy_config:/config
     networks:
@@ -190,6 +191,42 @@ services:
       - APPLICATION_ROOT=/wizarr
     volumes:
       - ${CONFIG_DIR:-./config}/wizarr:/config
+    networks:
+      - proxy
+
+  # === Metrics & Resource Monitoring ===
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    container_name: cadvisor
+    restart: unless-stopped
+    command:
+      - '--url_base_prefix=/cadvisor'
+      - '--docker_only=true'
+      - '--housekeeping_interval=10s'
+      - '--disable_metrics=percpu,sched,tcp,udp,advtcp,process,hugetlb'
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    devices:
+      - /dev/kmsg
+    privileged: true
+    networks:
+      - proxy
+
+  # === Cloudflare Dynamic DNS (Actualización automática de IP pública) ===
+  cloudflare-ddns:
+    image: favonia/cloudflare-ddns:latest
+    container_name: cloudflare-ddns
+    restart: unless-stopped
+    environment:
+      - CLOUDFLARE_API_TOKEN=${CF_API_TOKEN}
+      - DOMAINS=${CF_DOMAINS:-mreichel.com.ar,www.mreichel.com.ar,play.mreichel.com.ar,request.mreichel.com.ar,invite.mreichel.com.ar}
+      - PROXIED=${CF_PROXIED:-true}
+      - UPDATE_CRON=@every 15m
+      - IP6_PROVIDER=none
     networks:
       - proxy
 

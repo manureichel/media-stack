@@ -47,6 +47,10 @@ flowchart TB
         Qbit["qBittorrent\n(:8080)\nCliente BitTorrent"]
     end
 
+    subgraph Monitoreo & Métricas
+        cAdvisor["cAdvisor\n(:8080)\nMétricas de Contenedores"]
+    end
+
     subgraph Sistema de Archivos TRaSH
         Torrents["/data/torrents/ (Staging)\n- movies / series / music"]
         Media["/data/media/ (Librería Final)\n- movies / series / music"]
@@ -63,6 +67,7 @@ flowchart TB
     Caddy -->|/sonarr| Sonarr
     Caddy -->|/radarr| Radarr
     Caddy -->|/bazarr| Bazarr
+    Caddy -->|/cadvisor| cAdvisor
 
     Jellyseerr -->|API / Solicitud| Sonarr & Radarr
     Sonarr & Radarr -->|Búsqueda Torznab| Jackett
@@ -80,13 +85,15 @@ flowchart TB
 
 | Servicio | Imagen Docker | Puerto Interno | Puerto Host | Subpath Local | Subdominio Público | Propósito |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Caddy** | `caddy:2.10-alpine` | `80`, `443` | `80`, `443` | `/` | — | Reverse Proxy y terminación HTTPS |
+| **Caddy** | `caddy:2.10-alpine` | `80`, `443` | `80`, `443` | `/` | `mreichel.com.ar`, `www.mreichel.com.ar` | Reverse Proxy, landing/404 y terminación HTTPS |
 | **Jellyfin** | `linuxserver/jellyfin:latest` | `8096` | — | `/jellyfin` | `play.mreichel.com.ar` | Servidor de streaming y reproducción |
 | **Jellyseerr** | `ghcr.io/seerr-team/seerr:latest` | `5055` | — | `/jellyseerr` | `request.mreichel.com.ar` | Portal de búsqueda y solicitudes para usuarios |
 | **Wizarr** | `pablokbs/wizarr` | `5690` | — | `/wizarr` | `invite.mreichel.com.ar` | Gestión de invitaciones e integración con Jellyfin |
 | **Sonarr** | `linuxserver/sonarr:latest` | `8989` | — | `/sonarr` | — | Gestión, monitoreo e importación de Series de TV |
 | **Radarr** | `linuxserver/radarr:latest` | `7878` | — | `/radarr` | — | Gestión, monitoreo e importación de Películas |
 | **Bazarr** | `linuxserver/bazarr:latest` | `6767` | — | `/bazarr` | — | Descarga automática y sincronización de subtítulos |
+| **cAdvisor** | `gcr.io/cadvisor/cadvisor:latest` | `8080` | — | `/cadvisor` | — | Monitoreo en tiempo real de recursos (CPU, RAM, red, I/O) |
+| **Cloudflare DDNS** | `favonia/cloudflare-ddns:latest` | — | — | — | — | Actualización automática de registros A ante cambio de IP pública |
 | **qBittorrent** | `linuxserver/qbittorrent:latest` | `8080` | `8080` | — | — | Cliente BitTorrent de descargas |
 | **Jackett** | `linuxserver/jackett:latest` | `9117` | `9117` | — | — | Gestor de Indexers / Feed Torznab |
 | **FlareSolverr** | `ghcr.io/flaresolverr/flaresolverr:latest` | `8191` | `8191` | — | — | Proxy con headless browser para resolver Cloudflare |

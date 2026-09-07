@@ -16,6 +16,8 @@ Stack integral contenerizado en Docker Compose para desplegar un ecosistema mult
 - **qBittorrent**: Cliente BitTorrent para gestión de descargas.
 - **Jackett**: Integración de trackers y feeds Torznab.
 - **FlareSolverr**: Proxy headless para resolución automática de desafíos Cloudflare anti-bot.
+- **cAdvisor**: Monitoreo en tiempo real de métricas y recursos (CPU, memoria, disco y red) de los contenedores.
+- **Cloudflare DDNS**: Actualización automática de IP pública dinámica en Cloudflare vía API.
 
 ---
 
@@ -82,6 +84,7 @@ Para comprender la topología completa, el flujo de red interna, la política de
 ## 🌐 URLs de Acceso
 
 ### Acceso por Subdominios (HTTPS)
+- **Dominio Principal / 404**: `https://mreichel.com.ar` / `https://www.mreichel.com.ar`
 - **Jellyfin (Streaming)**: `https://play.mreichel.com.ar`
 - **Jellyseerr (Peticiones)**: `https://request.mreichel.com.ar`
 - **Wizarr (Invitaciones)**: `https://invite.mreichel.com.ar`
@@ -95,6 +98,7 @@ Para comprender la topología completa, el flujo de red interna, la política de
 | **Bazarr** | `http://<IP-HOST>/bazarr` | `6767` |
 | **Jellyseerr** | `http://<IP-HOST>/jellyseerr` | `5055` |
 | **Wizarr** | `http://<IP-HOST>/wizarr` | `5690` |
+| **cAdvisor** | `http://<IP-HOST>/cadvisor` | `8080` |
 | **qBittorrent** *(Puerto directo)* | `http://<IP-HOST>:8080` | `8080` |
 | **Jackett** *(Puerto directo)* | `http://<IP-HOST>:9117` | `9117` |
 | **FlareSolverr** *(Puerto directo)* | `http://<IP-HOST>:8191` | `8191` |

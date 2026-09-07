@@ -6,7 +6,19 @@
 # Subdominios públicos / personalizados (HTTPS automático con Caddy)
 # ==============================================================================
 
+mreichel.com.ar, www.mreichel.com.ar {
+    root * /srv/public
+    file_server
+    try_files {path} /index.html
+}
+
+roxystore.mreichel.com.ar {
+    reverse_proxy host.docker.internal:81
+}
+
 play.mreichel.com.ar {
+    @notJellyfin not path /jellyfin*
+    rewrite @notJellyfin /jellyfin{uri}
     reverse_proxy jellyfin:8096
 }
 
@@ -65,13 +77,21 @@ invite.mreichel.com.ar {
         reverse_proxy jellyseerr:5055
     }
 
+    # --- cAdvisor (Métricas) ---
+    @cadvisor path /cadvisor*
+    handle @cadvisor {
+        reverse_proxy cadvisor:8080
+    }
+
     # --- Healthcheck ---
     handle /healthz {
         respond "ok"
     }
 
-    # --- Catch-all 404 informativo ---
+    # --- Catch-all / Not Found ---
     handle {
-        respond "Not found. Rutas disponibles: /jellyfin, /sonarr, /radarr, /bazarr, /jellyseerr, /wizarr. qBittorrent en :8080. Jackett en :9117. FlareSolverr en :8191." 404
+        root * /srv/public
+        try_files {path} /index.html
+        file_server
     }
 }

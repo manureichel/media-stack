@@ -223,10 +223,43 @@ services:
     restart: unless-stopped
     environment:
       - CLOUDFLARE_API_TOKEN=${CF_API_TOKEN}
-      - DOMAINS=${CF_DOMAINS:-mreichel.com.ar,www.mreichel.com.ar,play.mreichel.com.ar,request.mreichel.com.ar,invite.mreichel.com.ar}
+      - DOMAINS=${CF_DOMAINS:-mreichel.com.ar,www.mreichel.com.ar,play.mreichel.com.ar,request.mreichel.com.ar,invite.mreichel.com.ar,stats.mreichel.com.ar}
       - PROXIED=${CF_PROXIED:-true}
       - UPDATE_CRON=@every 15m
       - IP6_PROVIDER=none
+    networks:
+      - proxy
+
+  # === Jellystat DB (PostgreSQL) ===
+  jellystat-db:
+    image: postgres:16-alpine
+    container_name: jellystat-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=jellystat
+      - POSTGRES_PASSWORD=${JELLYSTAT_DB_PASSWORD:-jellystat_secure_db_pass_2026}
+      - POSTGRES_DB=jellystat
+    volumes:
+      - ${CONFIG_DIR:-./config}/jellystat/db:/var/lib/postgresql/data
+    networks:
+      - proxy
+
+  # === Jellystat (Monitoreo & Analíticas de Jellyfin) ===
+  jellystat:
+    image: cyfershepard/jellystat:latest
+    container_name: jellystat
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - POSTGRES_USER=jellystat
+      - POSTGRES_PASSWORD=${JELLYSTAT_DB_PASSWORD:-jellystat_secure_db_pass_2026}
+      - POSTGRES_IP=jellystat-db
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=jellystat
+      - JWT_SECRET=${JELLYSTAT_JWT_SECRET:-jellystat_jwt_secret_token_987654321}
+    depends_on:
+      - jellystat-db
     networks:
       - proxy
 

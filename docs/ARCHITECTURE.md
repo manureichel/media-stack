@@ -49,6 +49,9 @@ flowchart TB
 
     subgraph Monitoreo & Métricas
         cAdvisor["cAdvisor\n(:8080)\nMétricas de Contenedores"]
+        Jellystat["Jellystat\n(:3000)\nAnalíticas de Jellyfin"]
+        JellystatDB[("PostgreSQL\n(:5432)\nDB de Jellystat")]
+        Jellystat --> JellystatDB
     end
 
     subgraph Sistema de Archivos TRaSH
@@ -59,16 +62,19 @@ flowchart TB
     WAN -->|play.mreichel.com.ar| Caddy
     WAN -->|request.mreichel.com.ar| Caddy
     WAN -->|invite.mreichel.com.ar| Caddy
+    WAN -->|stats.mreichel.com.ar| Caddy
     LAN -->|http://IP/subpath| Caddy
 
     Caddy -->|/jellyfin & play.*| Jellyfin
     Caddy -->|/jellyseerr & request.*| Jellyseerr
     Caddy -->|/wizarr & invite.*| Wizarr
+    Caddy -->|/stats & stats.*| Jellystat
     Caddy -->|/sonarr| Sonarr
     Caddy -->|/radarr| Radarr
     Caddy -->|/bazarr| Bazarr
     Caddy -->|/cadvisor| cAdvisor
 
+    Jellystat -.->|API & Webhook Events| Jellyfin
     Jellyseerr -->|API / Solicitud| Sonarr & Radarr
     Sonarr & Radarr -->|Búsqueda Torznab| Jackett
     Jackett -.->|Desafíos Cloudflare| FlareSolverr
@@ -93,6 +99,9 @@ flowchart TB
 | **Radarr** | `linuxserver/radarr:latest` | `7878` | — | `/radarr` | — | Gestión, monitoreo e importación de Películas |
 | **Bazarr** | `linuxserver/bazarr:latest` | `6767` | — | `/bazarr` | — | Descarga automática y sincronización de subtítulos |
 | **cAdvisor** | `gcr.io/cadvisor/cadvisor:latest` | `8080` | — | `/cadvisor` | — | Monitoreo en tiempo real de recursos (CPU, RAM, red, I/O) |
+| **Jellystat** | `cyfershepard/jellystat:latest` | `3000` | — | `/jellystat` | `stats.mreichel.com.ar` | Analíticas de reproducciones, streams activos y estadísticas |
+| **Jellystat** | `cyfershepard/jellystat:latest` | `3000` | `3000` | — | `stats.mreichel.com.ar` | Analíticas de reproducciones, streams activos y estadísticas |
+| **Jellystat DB** | `postgres:16-alpine` | `5432` | — | — | — | Base de datos PostgreSQL para almacenamiento de Jellystat |
 | **Cloudflare DDNS** | `favonia/cloudflare-ddns:latest` | — | — | — | — | Actualización automática de registros A ante cambio de IP pública |
 | **qBittorrent** | `linuxserver/qbittorrent:latest` | `8080` | `8080` | — | — | Cliente BitTorrent de descargas |
 | **Jackett** | `linuxserver/jackett:latest` | `9117` | `9117` | — | — | Gestor de Indexers / Feed Torznab |
@@ -100,6 +109,7 @@ flowchart TB
 
 > **Nota sobre puertos dedicados:**  
 > `qBittorrent`, `Jackett` y `FlareSolverr` se exponen en puertos directos del host (`8080`, `9117`, `8191`) debido a que sus interfaces emiten rutas internas absolutas no preparadas para subpath stripping en proxies inversos.
+> `Jellystat`, `qBittorrent`, `Jackett` y `FlareSolverr` se exponen en puertos directos del host (`3000`, `8080`, `9117`, `8191`) debido a que sus interfaces emiten rutas internas absolutas no preparadas para subpath stripping en proxies inversos.
 
 ---
 

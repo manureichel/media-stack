@@ -17,6 +17,7 @@ Stack integral contenerizado en Docker Compose para desplegar un ecosistema mult
 - **Jackett**: Integración de trackers y feeds Torznab.
 - **FlareSolverr**: Proxy headless para resolución automática de desafíos Cloudflare anti-bot.
 - **cAdvisor**: Monitoreo en tiempo real de métricas y recursos (CPU, memoria, disco y red) de los contenedores.
+- **Jellystat**: Analíticas avanzadas, historial de reproducciones por usuario y streams activos para Jellyfin.
 - **Cloudflare DDNS**: Actualización automática de IP pública dinámica en Cloudflare vía API.
 
 ---
@@ -88,6 +89,7 @@ Para comprender la topología completa, el flujo de red interna, la política de
 - **Jellyfin (Streaming)**: `https://play.mreichel.com.ar`
 - **Jellyseerr (Peticiones)**: `https://request.mreichel.com.ar`
 - **Wizarr (Invitaciones)**: `https://invite.mreichel.com.ar`
+- **Jellystat (Analíticas & Métricas)**: `https://stats.mreichel.com.ar`
 
 ### Acceso Local / Subpaths (`:80`)
 | Aplicación | URL Local | Puerto Interno |
@@ -99,6 +101,8 @@ Para comprender la topología completa, el flujo de red interna, la política de
 | **Jellyseerr** | `http://<IP-HOST>/jellyseerr` | `5055` |
 | **Wizarr** | `http://<IP-HOST>/wizarr` | `5690` |
 | **cAdvisor** | `http://<IP-HOST>/cadvisor` | `8080` |
+| **Jellystat** | `http://<IP-HOST>/jellystat` | `3000` |
+| **Jellystat** *(Puerto directo)* | `http://<IP-HOST>:3000` | `3000` |
 | **qBittorrent** *(Puerto directo)* | `http://<IP-HOST>:8080` | `8080` |
 | **Jackett** *(Puerto directo)* | `http://<IP-HOST>:9117` | `9117` |
 | **FlareSolverr** *(Puerto directo)* | `http://<IP-HOST>:8191` | `8191` |

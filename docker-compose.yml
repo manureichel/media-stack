@@ -20,11 +20,16 @@ name: media-stack
 # Ver docs/DATA_LAYOUT.md o https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
 
 services:
-  # === Reverse proxy (Caddy con Caddyfile estático) ===
+  # === Reverse proxy (Caddy con Caddyfile estático + DNS-01 Cloudflare) ===
   caddy:
-    image: caddy:2.10-alpine
+    build:
+      context: ./caddy
+      dockerfile: Dockerfile
+    image: media-stack/caddy-cloudflare:2.10-alpine
     container_name: caddy
     restart: unless-stopped
+    environment:
+      - CF_API_TOKEN=${CF_API_TOKEN}
     ports:
       - "80:80"
       - "443:443"

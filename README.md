@@ -6,7 +6,7 @@ Stack integral contenerizado en Docker Compose para desplegar un ecosistema mult
 
 ## 🚀 ¿Qué incluye el Stack?
 
-- **Caddy (v2.10)**: Reverse proxy de alto rendimiento con TLS/HTTPS automático y ruteo por subdominios y subpaths.
+- **Caddy (v2.10)**: Reverse proxy de alto rendimiento con TLS/HTTPS automático vía DNS-01 (Cloudflare) y ruteo por subdominios y subpaths.
 - **Jellyfin**: Servidor de streaming y reproducción multimedia (personalizado con el tema *Abyss Spotlight*).
 - **Jellyseerr**: Portal interactivo para descubrimiento de contenidos y solicitudes de usuarios.
 - **Wizarr**: Sistema de invitaciones y onboarding automatizado para nuevos usuarios.
@@ -134,8 +134,10 @@ docker compose down -v
 
 ```
 media-stack/
-├── caddy/                  # Configuración de proxy inverso Caddy
-│   └── Caddyfile
+├── caddy/                  # Configuración y build de proxy inverso Caddy
+│   ├── Caddyfile
+│   ├── Dockerfile          # Build con plugin caddy-dns/cloudflare (DNS-01)
+│   └── public/             # Landing / 404 estático
 ├── config/                 # Configuraciones y DBs de cada app (.gitignored)
 ├── data/                   # Medios y descargas (.gitignored)
 │   ├── torrents/           # Staging temporal

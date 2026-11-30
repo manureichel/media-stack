@@ -1,5 +1,6 @@
 {
     admin off
+    acme_dns cloudflare {env.CF_API_TOKEN}
 }
 
 # ==============================================================================
@@ -14,6 +15,22 @@ mreichel.com.ar, www.mreichel.com.ar {
 
 roxystore.mreichel.com.ar {
     reverse_proxy host.docker.internal:81
+}
+
+sorteo.mreichel.com.ar {
+    tls internal
+
+    handle /api/* {
+        reverse_proxy host.docker.internal:8540
+    }
+
+
+
+    handle {
+        reverse_proxy host.docker.internal:8541
+    }
+
+    encode gzip zstd
 }
 
 play.mreichel.com.ar {

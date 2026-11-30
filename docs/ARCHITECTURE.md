@@ -91,7 +91,7 @@ flowchart TB
 
 | Servicio | Imagen Docker | Puerto Interno | Puerto Host | Subpath Local | Subdominio Público | Propósito |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Caddy** | `caddy:2.10-alpine` | `80`, `443` | `80`, `443` | `/` | `mreichel.com.ar`, `www.mreichel.com.ar` | Reverse Proxy, landing/404 y terminación HTTPS |
+| **Caddy** | `media-stack/caddy-cloudflare:2.10-alpine` | `80`, `443` | `80`, `443` | `/` | `mreichel.com.ar`, `www.mreichel.com.ar` | Reverse Proxy, landing/404 y terminación HTTPS (DNS-01 Cloudflare) |
 | **Jellyfin** | `linuxserver/jellyfin:latest` | `8096` | — | `/jellyfin` | `play.mreichel.com.ar` | Servidor de streaming y reproducción |
 | **Jellyseerr** | `ghcr.io/seerr-team/seerr:latest` | `5055` | — | `/jellyseerr` | `request.mreichel.com.ar` | Portal de búsqueda y solicitudes para usuarios |
 | **Wizarr** | `pablokbs/wizarr` | `5690` | — | `/wizarr` | `invite.mreichel.com.ar` | Gestión de invitaciones e integración con Jellyfin |
@@ -99,7 +99,6 @@ flowchart TB
 | **Radarr** | `linuxserver/radarr:latest` | `7878` | — | `/radarr` | — | Gestión, monitoreo e importación de Películas |
 | **Bazarr** | `linuxserver/bazarr:latest` | `6767` | — | `/bazarr` | — | Descarga automática y sincronización de subtítulos |
 | **cAdvisor** | `gcr.io/cadvisor/cadvisor:latest` | `8080` | — | `/cadvisor` | — | Monitoreo en tiempo real de recursos (CPU, RAM, red, I/O) |
-| **Jellystat** | `cyfershepard/jellystat:latest` | `3000` | — | `/jellystat` | `stats.mreichel.com.ar` | Analíticas de reproducciones, streams activos y estadísticas |
 | **Jellystat** | `cyfershepard/jellystat:latest` | `3000` | `3000` | — | `stats.mreichel.com.ar` | Analíticas de reproducciones, streams activos y estadísticas |
 | **Jellystat DB** | `postgres:16-alpine` | `5432` | — | — | — | Base de datos PostgreSQL para almacenamiento de Jellystat |
 | **Cloudflare DDNS** | `favonia/cloudflare-ddns:latest` | — | — | — | — | Actualización automática de registros A ante cambio de IP pública |
@@ -108,7 +107,6 @@ flowchart TB
 | **FlareSolverr** | `ghcr.io/flaresolverr/flaresolverr:latest` | `8191` | `8191` | — | — | Proxy con headless browser para resolver Cloudflare |
 
 > **Nota sobre puertos dedicados:**  
-> `qBittorrent`, `Jackett` y `FlareSolverr` se exponen en puertos directos del host (`8080`, `9117`, `8191`) debido a que sus interfaces emiten rutas internas absolutas no preparadas para subpath stripping en proxies inversos.
 > `Jellystat`, `qBittorrent`, `Jackett` y `FlareSolverr` se exponen en puertos directos del host (`3000`, `8080`, `9117`, `8191`) debido a que sus interfaces emiten rutas internas absolutas no preparadas para subpath stripping en proxies inversos.
 
 ---

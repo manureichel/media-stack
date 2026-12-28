@@ -63,14 +63,20 @@ flowchart TB
     WAN -->|request.mreichel.com.ar| Caddy
     WAN -->|invite.mreichel.com.ar| Caddy
     WAN -->|stats.mreichel.com.ar| Caddy
+    WAN -->|torrent.mreichel.com.ar| Caddy
+    WAN -->|files.mreichel.com.ar| Caddy
+    WAN -->|sonarr.mreichel.com.ar| Caddy
+    WAN -->|radarr.mreichel.com.ar| Caddy
     LAN -->|http://IP/subpath| Caddy
 
     Caddy -->|/jellyfin & play.*| Jellyfin
     Caddy -->|/jellyseerr & request.*| Jellyseerr
     Caddy -->|/wizarr & invite.*| Wizarr
     Caddy -->|/stats & stats.*| Jellystat
-    Caddy -->|/sonarr| Sonarr
-    Caddy -->|/radarr| Radarr
+    Caddy -->|torrent.*| Qbit
+    Caddy -->|files.*| FileBrowser["FileBrowser\n(:80 -> :8085)\nArchivos D:/"]
+    Caddy -->|/sonarr & sonarr.*| Sonarr
+    Caddy -->|/radarr & radarr.*| Radarr
     Caddy -->|/bazarr| Bazarr
     Caddy -->|/cadvisor| cAdvisor
 
@@ -95,19 +101,20 @@ flowchart TB
 | **Jellyfin** | `linuxserver/jellyfin:latest` | `8096` | — | `/jellyfin` | `play.mreichel.com.ar` | Servidor de streaming y reproducción |
 | **Jellyseerr** | `ghcr.io/seerr-team/seerr:latest` | `5055` | — | `/jellyseerr` | `request.mreichel.com.ar` | Portal de búsqueda y solicitudes para usuarios |
 | **Wizarr** | `pablokbs/wizarr` | `5690` | — | `/wizarr` | `invite.mreichel.com.ar` | Gestión de invitaciones e integración con Jellyfin |
-| **Sonarr** | `linuxserver/sonarr:latest` | `8989` | — | `/sonarr` | — | Gestión, monitoreo e importación de Series de TV |
-| **Radarr** | `linuxserver/radarr:latest` | `7878` | — | `/radarr` | — | Gestión, monitoreo e importación de Películas |
+| **Sonarr** | `linuxserver/sonarr:latest` | `8989` | — | `/sonarr` | `sonarr.mreichel.com.ar` | Gestión, monitoreo e importación de Series de TV |
+| **Radarr** | `linuxserver/radarr:latest` | `7878` | — | `/radarr` | `radarr.mreichel.com.ar` | Gestión, monitoreo e importación de Películas |
 | **Bazarr** | `linuxserver/bazarr:latest` | `6767` | — | `/bazarr` | — | Descarga automática y sincronización de subtítulos |
 | **cAdvisor** | `gcr.io/cadvisor/cadvisor:latest` | `8080` | — | `/cadvisor` | — | Monitoreo en tiempo real de recursos (CPU, RAM, red, I/O) |
 | **Jellystat** | `cyfershepard/jellystat:latest` | `3000` | `3000` | — | `stats.mreichel.com.ar` | Analíticas de reproducciones, streams activos y estadísticas |
 | **Jellystat DB** | `postgres:16-alpine` | `5432` | — | — | — | Base de datos PostgreSQL para almacenamiento de Jellystat |
+| **FileBrowser** | `filebrowser/filebrowser:latest` | `80` | `8085` | — | `files.mreichel.com.ar` | Explorador web de archivos y gestión sobre `D:/` |
 | **Cloudflare DDNS** | `favonia/cloudflare-ddns:latest` | — | — | — | — | Actualización automática de registros A ante cambio de IP pública |
-| **qBittorrent** | `linuxserver/qbittorrent:latest` | `8080` | `8080` | — | — | Cliente BitTorrent de descargas |
+| **qBittorrent** | `linuxserver/qbittorrent:latest` | `8080` | `8080` | — | `torrent.mreichel.com.ar` | Cliente BitTorrent de descargas |
 | **Jackett** | `linuxserver/jackett:latest` | `9117` | `9117` | — | — | Gestor de Indexers / Feed Torznab |
 | **FlareSolverr** | `ghcr.io/flaresolverr/flaresolverr:latest` | `8191` | `8191` | — | — | Proxy con headless browser para resolver Cloudflare |
 
 > **Nota sobre puertos dedicados:**  
-> `Jellystat`, `qBittorrent`, `Jackett` y `FlareSolverr` se exponen en puertos directos del host (`3000`, `8080`, `9117`, `8191`) debido a que sus interfaces emiten rutas internas absolutas no preparadas para subpath stripping en proxies inversos.
+> `Jellystat`, `FileBrowser`, `qBittorrent`, `Jackett` y `FlareSolverr` se exponen en puertos directos del host (`3000`, `8085`, `8080`, `9117`, `8191`) debido a que sus interfaces emiten rutas internas absolutas no preparadas para subpath stripping en proxies inversos.
 
 ---
 

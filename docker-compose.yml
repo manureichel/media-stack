@@ -228,7 +228,7 @@ services:
     restart: unless-stopped
     environment:
       - CLOUDFLARE_API_TOKEN=${CF_API_TOKEN}
-      - DOMAINS=${CF_DOMAINS:-mreichel.com.ar,www.mreichel.com.ar,play.mreichel.com.ar,request.mreichel.com.ar,invite.mreichel.com.ar,stats.mreichel.com.ar}
+      - DOMAINS=${CF_DOMAINS:-mreichel.com.ar,www.mreichel.com.ar,play.mreichel.com.ar,request.mreichel.com.ar,invite.mreichel.com.ar,stats.mreichel.com.ar,torrent.mreichel.com.ar,files.mreichel.com.ar,sonarr.mreichel.com.ar,radarr.mreichel.com.ar}
       - PROXIED=${CF_PROXIED:-true}
       - UPDATE_CRON=@every 15m
       - IP6_PROVIDER=none
@@ -265,6 +265,22 @@ services:
       - JWT_SECRET=${JELLYSTAT_JWT_SECRET:-jellystat_jwt_secret_token_987654321}
     depends_on:
       - jellystat-db
+    networks:
+      - proxy
+
+  # === File manager (Explorador web sobre D:/) ===
+  filebrowser:
+    image: filebrowser/filebrowser:latest
+    container_name: filebrowser
+    restart: unless-stopped
+    ports:
+      - "8085:80"
+    environment:
+      - TZ=America/Argentina/Mendoza
+    volumes:
+      - ${FILES_ROOT:-D:/}:/srv
+      - ${CONFIG_DIR:-./config}/filebrowser/database:/database
+      - ${CONFIG_DIR:-./config}/filebrowser/config:/config
     networks:
       - proxy
 

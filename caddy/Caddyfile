@@ -51,6 +51,26 @@ stats.mreichel.com.ar {
     reverse_proxy jellystat:3000
 }
 
+torrent.mreichel.com.ar {
+    reverse_proxy qbittorrent:8080
+}
+
+files.mreichel.com.ar {
+    reverse_proxy filebrowser:80
+}
+
+sonarr.mreichel.com.ar {
+    @notSonarr not path /sonarr*
+    rewrite @notSonarr /sonarr{uri}
+    reverse_proxy sonarr:8989
+}
+
+radarr.mreichel.com.ar {
+    @notRadarr not path /radarr*
+    rewrite @notRadarr /radarr{uri}
+    reverse_proxy radarr:7878
+}
+
 # ==============================================================================
 # Acceso local por IP o puerto 80 (Ruteo por Subpath)
 # ==============================================================================
